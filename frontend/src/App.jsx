@@ -278,6 +278,7 @@ const quizTopics = {
   DBMS: ['Relational Model', 'SQL', 'Normalization'],
   OS: ['Disk Scheduling'],
   CN: ['Computer Networks Fundamentals', 'Data Link Layer', 'Network Layer'],
+  Chemistry: ['Atomic Structure', 'Chemical Bonding', 'Thermodynamics'],
 };
 
 const noteDepartments = ['CSE', 'ECE', 'EEE', 'ME', 'CE', 'Other'];
@@ -609,6 +610,7 @@ function QuizApp({ user }) {
   const [isComplete, setIsComplete] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [isNavOpen, setIsNavOpen] = useState(false);
 
   const currentQuestion = questions[currentIndex];
   const hasStarted = questions.length > 0;
@@ -673,10 +675,13 @@ function QuizApp({ user }) {
         <button className="text-btn" onClick={() => { window.location.href = '/'; }}>Back to home</button>
         <div className="quiz-account">
           {user.photoURL && <img className="account-avatar" src={user.photoURL} alt="" />}
-          <button className="quiz-link" onClick={() => { window.location.href = '/notes'; }}>Notes</button>
-          <button className="quiz-link" onClick={() => { window.location.href = '/add-notes'; }}>Add notes</button>
-          <button className="quiz-link" onClick={() => { window.location.href = '/about'; }}>About</button>
-          <button className="signout-btn" onClick={() => signOut(auth)}>Sign out</button>
+          <button className="quiz-mobile-toggle" type="button" onClick={() => setIsNavOpen((open) => !open)} aria-label="Open quiz navigation" aria-expanded={isNavOpen}>☰</button>
+          <nav className={`quiz-nav ${isNavOpen ? 'open' : ''}`} aria-label="Quiz navigation">
+            <button className="quiz-link" onClick={() => { window.location.href = '/notes'; }}>Notes</button>
+            <button className="quiz-link" onClick={() => { window.location.href = '/add-notes'; }}>Add notes</button>
+            <button className="quiz-link" onClick={() => { window.location.href = '/about'; }}>About</button>
+            <button className="signout-btn" onClick={() => signOut(auth)}>Sign out</button>
+          </nav>
         </div>
       </header>
       <main className="quiz-card">
