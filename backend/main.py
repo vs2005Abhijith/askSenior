@@ -88,6 +88,38 @@ class QuizResponse(BaseModel):
     topic: str
     questions: list[QuizQuestion]
 
+
+def model_content_to_text(content):
+    """Normalize Gemini string or content-block responses into text."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict):
+                text = block.get("text")
+                if text:
+                    parts.append(text)
+        return "\n".join(parts)
+    return str(content)
+
+
+def parse_quiz_payload(content):
+    """Parse JSON when the model wraps it in markdown or extra text."""
+    raw_content = model_content_to_text(content).strip()
+    raw_content = re.sub(r"^```(?:json)?\s*", "", raw_content, flags=re.IGNORECASE)
+    raw_content = re.sub(r"\s*```$", "", raw_content).strip()
+    try:
+        return json.loads(raw_content)
+    except json.JSONDecodeError:
+        json_start = raw_content.find("{")
+        json_end = raw_content.rfind("}")
+        if json_start < 0 or json_end <= json_start:
+            raise
+        return json.loads(raw_content[json_start:json_end + 1])
+
 # Global variable for the RAG chain
 rag_chain = None
 rag_error = None
@@ -271,9 +303,7 @@ Study context:
 {context}
 """
         result = quiz_llm.invoke(quiz_prompt)
-        raw_content = result.content if isinstance(result.content, str) else str(result.content)
-        raw_content = raw_content.strip().removeprefix("```json").removesuffix("```").strip()
-        payload = json.loads(raw_content)
+        payload = parse_quiz_payload(result.content)
         questions = [QuizQuestion.model_validate(question) for question in payload["questions"]]
         if len(questions) != question_count:
             raise ValueError("The model returned an unexpected number of questions.")
